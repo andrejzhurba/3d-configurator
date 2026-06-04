@@ -275,990 +275,151 @@
           <label for="radiatorSelect">Радиатор</label>
           <select id="radiatorSelect"></select>
         </div>
-
-        <div class="field">
-          <label for="sinkSelect">Раковина</label>
-          <select id="sinkSelect"></select>
-        </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Смета</div>
-
+        <div class="section-title">Расчет</div>
         <div class="estimate">
           <div id="estimateLines"></div>
-
           <div class="total">
             <span>Итого</span>
-            <span id="estimateTotal">0 ₽</span>
+            <span id="estimateTotal">0 ₾</span>
           </div>
         </div>
 
         <div class="button-row">
-          <button id="resetCameraBtn" class="secondary">Камера</button>
-          <button id="submitBtn">Заявка</button>
+          <button class="secondary">В черновик</button>
+          <button>Сохранить</button>
         </div>
 
         <div class="note">
-          В этом HTML цены считаются на frontend для демонстрации.
-          В боевом проекте расчет нужно делать на backend через NestJS,
-          PostgreSQL, таблицы `price_rules` и `price_coefficients`.
+          Расчет стоимости материалов динамически обновляется на клиенте. Логика цен имитирует структуру из БД.
         </div>
       </div>
     </aside>
   </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
-      }
-    }
-  </script>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    /*
-      ============================================================
-      1. Demo catalog
-      ============================================================
-
-      В реальном проекте это придет из API:
-      GET /products?category=wall
-      GET /products?category=floor
-      и т.д.
-    */
-
-    const catalog = {
+  <script>
+    const products = {
       wall: [
-        {
-          id: 'wall_white',
-          name: 'Белая краска',
-          price: 900,
-          type: 'paint',
-          colorA: '#f7f3ea',
-          colorB: '#ded8cc',
-          roughness: 0.85
-        },
-        {
-          id: 'wall_olive',
-          name: 'Оливковая краска',
-          price: 1350,
-          type: 'paint',
-          colorA: '#91a386',
-          colorB: '#708267',
-          roughness: 0.9
-        },
-        {
-          id: 'wall_marble',
-          name: 'Мраморная плитка',
-          price: 3100,
-          type: 'marble',
-          colorA: '#f8f7f4',
-          colorB: '#b8b8b8',
-          roughness: 0.42
-        }
+        { id: 'paint_white', name: 'Краска Matt White', price: 35 },
+        { id: 'paint_grey', name: 'Краска Soft Grey', price: 38 },
+        { id: 'brick_red', name: 'Лофт Кирпич Red', price: 90 },
+        { id: 'tiles_marble', name: 'Керамогранит Calacatta', price: 110 }
       ],
-
       floor: [
-        {
-          id: 'floor_wood',
-          name: 'Инженерная доска',
-          price: 3600,
-          type: 'wood',
-          colorA: '#a66a38',
-          colorB: '#6f3f1f',
-          roughness: 0.62
-        },
-        {
-          id: 'floor_stone',
-          name: 'Темный камень',
-          price: 4200,
-          type: 'stone',
-          colorA: '#3f3f46',
-          colorB: '#18181b',
-          roughness: 0.5
-        },
-        {
-          id: 'floor_concrete',
-          name: 'Микроцемент',
-          price: 2950,
-          type: 'concrete',
-          colorA: '#a1a1aa',
-          colorB: '#71717a',
-          roughness: 0.88
-        }
+        { id: 'laminate_oak', name: 'Ламинат Дуб Натуральный', price: 65 },
+        { id: 'parquet_walnut', name: 'Паркет Орех Селект', price: 160 },
+        { id: 'tile_stone', name: 'Каменная плитка Slate', price: 95 }
       ],
-
       ceiling: [
-        {
-          id: 'ceiling_white',
-          name: 'Белый потолок',
-          price: 750,
-          type: 'paint',
-          colorA: '#fafafa',
-          colorB: '#e5e7eb',
-          roughness: 0.9
-        },
-        {
-          id: 'ceiling_concrete',
-          name: 'Бетонный потолок',
-          price: 1600,
-          type: 'concrete',
-          colorA: '#a3a3a3',
-          colorB: '#737373',
-          roughness: 0.92
-        }
+        { id: 'matte_white', name: 'Натяжной матовый белый', price: 25 },
+        { id: 'loft_concrete', name: 'Шлифованный бетон', price: 50 }
       ],
-
       door: [
-        {
-          id: 'door_white',
-          name: 'Белая дверь',
-          price: 24000,
-          color: '#f8fafc',
-          trim: '#cbd5e1'
-        },
-        {
-          id: 'door_wood',
-          name: 'Деревянная дверь',
-          price: 38000,
-          color: '#9a5f32',
-          trim: '#5c3318'
-        },
-        {
-          id: 'door_black',
-          name: 'Черная дверь',
-          price: 42000,
-          color: '#111827',
-          trim: '#020617'
-        }
+        { id: 'door_modern', name: 'Дверь invisible скрытая', price: 950 },
+        { id: 'door_classic', name: 'Дверь Classic Эмаль', price: 750 }
       ],
-
       radiator: [
-        {
-          id: 'radiator_white',
-          name: 'Белый радиатор',
-          price: 13000,
-          color: '#f8fafc'
-        },
-        {
-          id: 'radiator_black',
-          name: 'Черный радиатор',
-          price: 19000,
-          color: '#111827'
-        },
-        {
-          id: 'radiator_chrome',
-          name: 'Хромированный радиатор',
-          price: 26000,
-          color: '#a3a3a3',
-          metalness: 0.6
-        }
-      ],
-
-      sink: [
-        {
-          id: 'sink_white',
-          name: 'Белая раковина',
-          price: 28000,
-          color: '#ffffff'
-        },
-        {
-          id: 'sink_stone',
-          name: 'Каменная раковина',
-          price: 46000,
-          color: '#78716c'
-        }
+        { id: 'rad_steel', name: 'Стальной трубчатый Purmo', price: 680 },
+        { id: 'rad_alu', name: 'Алюминиевый базовый', price: 320 }
       ]
     };
 
-    /*
-      Метрики помещения.
-      В реальном проекте это project_rooms:
-      - floor_area
-      - wall_area
-      - ceiling_area
-      - perimeter
-    */
+    const state = {
+      wall: 'paint_white',
+      floor: 'laminate_oak',
+      ceiling: 'matte_white',
+      door: 'door_modern',
+      radiator: 'rad_steel'
+    };
 
     const roomMetrics = {
-      floorArea: 14,
-      wallArea: 32,
-      ceilingArea: 14
+      wallArea: 48,
+      floorArea: 20,
+      ceilingArea: 20
     };
 
-    const state = {
-      wall: 'wall_white',
-      floor: 'floor_wood',
-      ceiling: 'ceiling_white',
-      door: 'door_white',
-      radiator: 'radiator_white',
-      sink: 'sink_white'
+    const selects = {
+      wall: document.getElementById('wallSelect'),
+      floor: document.getElementById('floorSelect'),
+      ceiling: document.getElementById('ceilingSelect'),
+      door: document.getElementById('doorSelect'),
+      radiator: document.getElementById('radiatorSelect')
     };
 
-    /*
-      ============================================================
-      2. Three.js setup
-      ============================================================
-    */
-
-    const container = document.getElementById('viewer');
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#dbe4ef');
-
-    const camera = new THREE.PerspectiveCamera(
-      50,
-      container.clientWidth / container.clientHeight,
-      0.1,
-      100
-    );
-
-    camera.position.set(4.8, 3.1, 5.4);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true
-    });
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.35, 0);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.minDistance = 3.5;
-    controls.maxDistance = 10;
-    controls.maxPolarAngle = Math.PI * 0.49;
-
-    /*
-      Lights
-    */
-
-    const ambientLight = new THREE.HemisphereLight('#ffffff', '#64748b', 1.6);
-    scene.add(ambientLight);
-
-    const sunLight = new THREE.DirectionalLight('#ffffff', 2.8);
-    sunLight.position.set(4, 7, 4);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 20;
-    scene.add(sunLight);
-
-    const fillLight = new THREE.PointLight('#fff7ed', 1.3, 9);
-    fillLight.position.set(-3, 2.5, 3);
-    scene.add(fillLight);
-
-    /*
-      Groups
-    */
-
-    const roomGroup = new THREE.Group();
-    const objectGroup = new THREE.Group();
-
-    scene.add(roomGroup);
-    scene.add(objectGroup);
-
-    /*
-      Room dimensions
-    */
-
-    const room = {
-      width: 5.2,
-      depth: 4.2,
-      height: 2.8
-    };
-
-    let wallMaterial;
-    let floorMaterial;
-    let ceilingMaterial;
-
-    let floorMesh;
-    let ceilingMesh;
-    let backWallMesh;
-    let leftWallMesh;
-    let rightWallMesh;
-
-    let doorGroup;
-    let radiatorGroup;
-    let sinkGroup;
-
-    /*
-      ============================================================
-      3. Init
-      ============================================================
-    */
-
-    initUI();
-    buildRoom();
-    buildObjects();
-    updateAll();
-
-    animate();
-
-    window.addEventListener('resize', onResize);
-
-    document.getElementById('resetCameraBtn').addEventListener('click', () => {
-      camera.position.set(4.8, 3.1, 5.4);
-      controls.target.set(0, 1.35, 0);
-      controls.update();
-    });
-
-    document.getElementById('submitBtn').addEventListener('click', () => {
-      alert('Demo: заявка отправлена. В реальном проекте здесь будет POST /requests');
-    });
-
-    /*
-      ============================================================
-      4. UI
-      ============================================================
-    */
-
-    function initUI() {
-      bindSelect('wallSelect', 'wall');
-      bindSelect('floorSelect', 'floor');
-      bindSelect('ceilingSelect', 'ceiling');
-      bindSelect('doorSelect', 'door');
-      bindSelect('radiatorSelect', 'radiator');
-      bindSelect('sinkSelect', 'sink');
-    }
-
-    function bindSelect(elementId, category) {
-      const select = document.getElementById(elementId);
-
-      catalog[category].forEach(product => {
-        const option = document.createElement('option');
-        option.value = product.id;
-        option.textContent = `${product.name} — ${formatMoney(product.price)}`;
-        option.selected = state[category] === product.id;
-        select.appendChild(option);
-      });
-
-      select.addEventListener('change', () => {
-        state[category] = select.value;
-        updateAll();
-      });
-    }
-
-    /*
-      ============================================================
-      5. Room
-      ============================================================
-    */
-
-    function buildRoom() {
-      wallMaterial = createMaterial(getSelected('wall'));
-      floorMaterial = createMaterial(getSelected('floor'));
-      ceilingMaterial = createMaterial(getSelected('ceiling'));
-
-      /*
-        Floor
-      */
-      floorMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(room.width, room.depth),
-        floorMaterial
-      );
-
-      floorMesh.rotation.x = -Math.PI / 2;
-      floorMesh.position.set(0, 0, 0);
-      floorMesh.receiveShadow = true;
-      roomGroup.add(floorMesh);
-
-      /*
-        Ceiling
-      */
-      ceilingMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(room.width, room.depth),
-        ceilingMaterial
-      );
-
-      ceilingMesh.rotation.x = Math.PI / 2;
-      ceilingMesh.position.set(0, room.height, 0);
-      ceilingMesh.receiveShadow = true;
-      roomGroup.add(ceilingMesh);
-
-      /*
-        Back wall
-      */
-      backWallMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(room.width, room.height),
-        wallMaterial
-      );
-
-      backWallMesh.position.set(0, room.height / 2, -room.depth / 2);
-      backWallMesh.receiveShadow = true;
-      roomGroup.add(backWallMesh);
-
-      /*
-        Left wall
-      */
-      leftWallMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(room.depth, room.height),
-        wallMaterial
-      );
-
-      leftWallMesh.rotation.y = Math.PI / 2;
-      leftWallMesh.position.set(-room.width / 2, room.height / 2, 0);
-      leftWallMesh.receiveShadow = true;
-      roomGroup.add(leftWallMesh);
-
-      /*
-        Right wall
-      */
-      rightWallMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(room.depth, room.height),
-        wallMaterial
-      );
-
-      rightWallMesh.rotation.y = -Math.PI / 2;
-      rightWallMesh.position.set(room.width / 2, room.height / 2, 0);
-      rightWallMesh.receiveShadow = true;
-      roomGroup.add(rightWallMesh);
-
-      /*
-        Small baseboards
-      */
-      createBaseboards();
-    }
-
-    function createBaseboards() {
-      const material = new THREE.MeshStandardMaterial({
-        color: '#f8fafc',
-        roughness: 0.7
-      });
-
-      const baseboardHeight = 0.08;
-      const baseboardDepth = 0.04;
-
-      const back = new THREE.Mesh(
-        new THREE.BoxGeometry(room.width, baseboardHeight, baseboardDepth),
-        material
-      );
-      back.position.set(0, baseboardHeight / 2, -room.depth / 2 + baseboardDepth / 2);
-      back.castShadow = true;
-      roomGroup.add(back);
-
-      const left = new THREE.Mesh(
-        new THREE.BoxGeometry(baseboardDepth, baseboardHeight, room.depth),
-        material
-      );
-      left.position.set(-room.width / 2 + baseboardDepth / 2, baseboardHeight / 2, 0);
-      left.castShadow = true;
-      roomGroup.add(left);
-
-      const right = new THREE.Mesh(
-        new THREE.BoxGeometry(baseboardDepth, baseboardHeight, room.depth),
-        material
-      );
-      right.position.set(room.width / 2 - baseboardDepth / 2, baseboardHeight / 2, 0);
-      right.castShadow = true;
-      roomGroup.add(right);
-    }
-
-    /*
-      ============================================================
-      6. Objects
-      ============================================================
-    */
-
-    function buildObjects() {
-      doorGroup = new THREE.Group();
-      radiatorGroup = new THREE.Group();
-      sinkGroup = new THREE.Group();
-
-      objectGroup.add(doorGroup);
-      objectGroup.add(radiatorGroup);
-      objectGroup.add(sinkGroup);
-
-      buildDoor();
-      buildRadiator();
-      buildSink();
-    }
-
-    function buildDoor() {
-      clearGroup(doorGroup);
-
-      const product = getSelected('door');
-
-      const doorMat = new THREE.MeshStandardMaterial({
-        color: product.color,
-        roughness: 0.58,
-        metalness: 0
-      });
-
-      const trimMat = new THREE.MeshStandardMaterial({
-        color: product.trim,
-        roughness: 0.5
-      });
-
-      const handleMat = new THREE.MeshStandardMaterial({
-        color: '#d4af37',
-        roughness: 0.32,
-        metalness: 0.7
-      });
-
-      const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.82, 2.15, 0.055),
-        doorMat
-      );
-
-      panel.position.set(0, 1.075, 0);
-      panel.castShadow = true;
-      doorGroup.add(panel);
-
-      const frameOuter = new THREE.Mesh(
-        new THREE.BoxGeometry(1.02, 2.35, 0.08),
-        trimMat
-      );
-      frameOuter.position.set(0, 1.175, -0.015);
-      frameOuter.castShadow = true;
-      doorGroup.add(frameOuter);
-
-      /*
-        Чтобы сделать раму, кладем дверь поверх большой коробки.
-        Для demo достаточно.
-      */
-      panel.position.z = 0.04;
-
-      const inset1 = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.7, 0.02),
-        trimMat
-      );
-      inset1.position.set(0, 1.55, 0.075);
-      inset1.castShadow = true;
-      doorGroup.add(inset1);
-
-      const inset2 = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.7, 0.02),
-        trimMat
-      );
-      inset2.position.set(0, 0.68, 0.075);
-      inset2.castShadow = true;
-      doorGroup.add(inset2);
-
-      const handle = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 24, 24),
-        handleMat
-      );
-
-      handle.position.set(0.29, 1.05, 0.12);
-      handle.castShadow = true;
-      doorGroup.add(handle);
-
-      doorGroup.position.set(-1.55, 0, -room.depth / 2 + 0.045);
-    }
-
-    function buildRadiator() {
-      clearGroup(radiatorGroup);
-
-      const product = getSelected('radiator');
-
-      const mat = new THREE.MeshStandardMaterial({
-        color: product.color,
-        roughness: 0.38,
-        metalness: product.metalness || 0.15
-      });
-
-      const count = 7;
-
-      for (let i = 0; i < count; i++) {
-        const rib = new THREE.Mesh(
-          new THREE.BoxGeometry(0.09, 0.64, 0.08),
-          mat
-        );
-
-        rib.position.set((i - (count - 1) / 2) * 0.13, 0.32, 0);
-        rib.castShadow = true;
-        rib.receiveShadow = true;
-        radiatorGroup.add(rib);
-      }
-
-      const topPipe = new THREE.Mesh(
-        new THREE.BoxGeometry(1.02, 0.06, 0.06),
-        mat
-      );
-      topPipe.position.set(0, 0.67, 0);
-      topPipe.castShadow = true;
-      radiatorGroup.add(topPipe);
-
-      const bottomPipe = new THREE.Mesh(
-        new THREE.BoxGeometry(1.02, 0.06, 0.06),
-        mat
-      );
-      bottomPipe.position.set(0, -0.03, 0);
-      bottomPipe.castShadow = true;
-      radiatorGroup.add(bottomPipe);
-
-      radiatorGroup.position.set(1.2, 0.45, -room.depth / 2 + 0.08);
-    }
-
-    function buildSink() {
-      clearGroup(sinkGroup);
-
-      const product = getSelected('sink');
-
-      const ceramicMat = new THREE.MeshStandardMaterial({
-        color: product.color,
-        roughness: 0.3,
-        metalness: 0
-      });
-
-      const chromeMat = new THREE.MeshStandardMaterial({
-        color: '#c0c7d1',
-        roughness: 0.2,
-        metalness: 0.75
-      });
-
-      /*
-        Cabinet/base
-      */
-      const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.82, 0.82, 0.45),
-        ceramicMat
-      );
-
-      base.position.set(0, 0.41, 0);
-      base.castShadow = true;
-      base.receiveShadow = true;
-      sinkGroup.add(base);
-
-      /*
-        Bowl
-      */
-      const bowl = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.42, 0.34, 0.18, 48),
-        ceramicMat
-      );
-
-      bowl.position.set(0, 0.9, 0);
-      bowl.scale.z = 0.62;
-      bowl.castShadow = true;
-      bowl.receiveShadow = true;
-      sinkGroup.add(bowl);
-
-      /*
-        Inner dark hole
-      */
-      const hole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.18, 0.012, 32),
-        new THREE.MeshStandardMaterial({
-          color: '#111827',
-          roughness: 0.5
-        })
-      );
-
-      hole.position.set(0, 0.997, 0);
-      hole.scale.z = 0.62;
-      sinkGroup.add(hole);
-
-      /*
-        Faucet
-      */
-      const faucetBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.04, 0.04, 0.22, 24),
-        chromeMat
-      );
-
-      faucetBase.position.set(0, 1.1, -0.18);
-      faucetBase.castShadow = true;
-      sinkGroup.add(faucetBase);
-
-      const faucetHead = new THREE.Mesh(
-        new THREE.BoxGeometry(0.26, 0.055, 0.055),
-        chromeMat
-      );
-
-      faucetHead.position.set(0, 1.22, -0.08);
-      faucetHead.castShadow = true;
-      sinkGroup.add(faucetHead);
-
-      sinkGroup.position.set(0.35, 0, -room.depth / 2 + 0.42);
-    }
-
-    /*
-      ============================================================
-      7. Update materials/objects
-      ============================================================
-    */
-
-    function updateAll() {
-      updateRoomMaterials();
-      buildDoor();
-      buildRadiator();
-      buildSink();
-      renderEstimate();
-    }
-
-    function updateRoomMaterials() {
-      wallMaterial = createMaterial(getSelected('wall'));
-      floorMaterial = createMaterial(getSelected('floor'));
-      ceilingMaterial = createMaterial(getSelected('ceiling'));
-
-      if (backWallMesh) backWallMesh.material = wallMaterial;
-      if (leftWallMesh) leftWallMesh.material = wallMaterial;
-      if (rightWallMesh) rightWallMesh.material = wallMaterial;
-      if (floorMesh) floorMesh.material = floorMaterial;
-      if (ceilingMesh) ceilingMesh.material = ceilingMaterial;
-    }
-
-    function createMaterial(product) {
-      const texture = createProceduralTexture(product);
-
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-
-      if (product.type === 'wood') {
-        texture.repeat.set(3.5, 3.5);
-      } else if (product.type === 'marble') {
-        texture.repeat.set(2.2, 2.2);
-      } else if (product.type === 'stone') {
-        texture.repeat.set(2.8, 2.8);
-      } else {
-        texture.repeat.set(2, 2);
-      }
-
-      return new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: product.roughness ?? 0.7,
-        metalness: 0,
-        side: THREE.DoubleSide
-      });
-    }
-
-    /*
-      Canvas procedural texture.
-      Так demo остается одним HTML без внешних картинок.
-      В production здесь будут textureUrl из R2/CDN.
-    */
-    function createProceduralTexture(product) {
-      const size = 512;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = product.colorA;
-      ctx.fillRect(0, 0, size, size);
-
-      if (product.type === 'wood') {
-        for (let x = 0; x < size; x += 44) {
-          ctx.fillStyle = x % 88 === 0 ? product.colorA : product.colorB;
-          ctx.fillRect(x, 0, 42, size);
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.13)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-
-          for (let y = 0; y < size; y += 24) {
-            ctx.moveTo(x + 4, y);
-            ctx.bezierCurveTo(x + 16, y + 8, x + 24, y - 8, x + 38, y + 5);
+    function init() {
+      setupControls();
+      updateEstimate();
+
+      Object.entries(selects).forEach(([category, selectEl]) => {
+        selectEl.addEventListener('change', (e) => {
+          state[category] = e.target.value;
+          updateEstimate();
+          if (window.update3DScene) {
+            window.update3DScene(category, e.target.value);
           }
-
-          ctx.stroke();
-        }
-      }
-
-      else if (product.type === 'marble') {
-        ctx.fillStyle = product.colorA;
-        ctx.fillRect(0, 0, size, size);
-
-        for (let i = 0; i < 32; i++) {
-          ctx.strokeStyle = i % 2 === 0
-            ? 'rgba(120,120,120,0.22)'
-            : 'rgba(255,255,255,0.55)';
-
-          ctx.lineWidth = Math.random() * 3 + 1;
-          ctx.beginPath();
-
-          const startY = Math.random() * size;
-
-          ctx.moveTo(0, startY);
-
-          for (let x = 0; x <= size; x += 80) {
-            ctx.lineTo(
-              x,
-              startY + Math.sin(x * 0.015 + i) * 42 + Math.random() * 22
-            );
-          }
-
-          ctx.stroke();
-        }
-      }
-
-      else if (product.type === 'stone' || product.type === 'concrete') {
-        const gradient = ctx.createLinearGradient(0, 0, size, size);
-        gradient.addColorStop(0, product.colorA);
-        gradient.addColorStop(1, product.colorB);
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, size, size);
-
-        for (let i = 0; i < 2800; i++) {
-          const alpha = Math.random() * 0.14;
-          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-          ctx.fillRect(Math.random() * size, Math.random() * size, 1.5, 1.5);
-        }
-      }
-
-      else {
-        const gradient = ctx.createLinearGradient(0, 0, size, size);
-        gradient.addColorStop(0, product.colorA);
-        gradient.addColorStop(1, product.colorB);
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, size, size);
-
-        for (let i = 0; i < 800; i++) {
-          ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`;
-          ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
-        }
-      }
-
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.needsUpdate = true;
-
-      return texture;
+        });
+      });
     }
 
-    /*
-      ============================================================
-      8. Estimate
-      ============================================================
-    */
+    function setupControls() {
+      Object.entries(selects).forEach(([category, selectEl]) => {
+        selectEl.innerHTML = '';
+        products[category].forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.name} — ${formatMoney(p.price)}`;
+          if (state[category] === p.id) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      });
+    }
 
-    function renderEstimate() {
-      const wall = getSelected('wall');
-      const floor = getSelected('floor');
-      const ceiling = getSelected('ceiling');
-      const door = getSelected('door');
-      const radiator = getSelected('radiator');
-      const sink = getSelected('sink');
+    function updateEstimate() {
+      const wallProd = products.wall.find(p => p.id === state.wall);
+      const floorProd = products.floor.find(p => p.id === state.floor);
+      const ceilingProd = products.ceiling.find(p => p.id === state.ceiling);
+      const doorProd = products.door.find(p => p.id === state.door);
+      const radProd = products.radiator.find(p => p.id === state.radiator);
 
-      const lines = [
-        {
-          title: `Стены: ${wall.name}`,
-          total: roomMetrics.wallArea * wall.price
-        },
-        {
-          title: `Пол: ${floor.name}`,
-          total: roomMetrics.floorArea * floor.price
-        },
-        {
-          title: `Потолок: ${ceiling.name}`,
-          total: roomMetrics.ceilingArea * ceiling.price
-        },
-        {
-          title: `Дверь: ${door.name}`,
-          total: door.price
-        },
-        {
-          title: `Радиатор: ${radiator.name}`,
-          total: radiator.price
-        },
-        {
-          title: `Раковина: ${sink.name}`,
-          total: sink.price
-        },
-        {
-          title: 'Работы',
-          total: calculateWorkPrice()
-        },
-        {
-          title: 'Доставка и подъем',
-          total: 8500
-        }
+      const items = [
+        { label: 'Стены (материал)', cost: roomMetrics.wallArea * wallProd.price },
+        { label: 'Пол (материал)', cost: roomMetrics.floorArea * floorProd.price },
+        { label: 'Потолок (материал)', cost: roomMetrics.ceilingArea * ceilingProd.price },
+        { label: doorProd.name, cost: doorProd.price },
+        { label: radProd.name, cost: radProd.price },
+        { label: 'Монтажные работы', cost: calculateLaborCost() }
       ];
 
-      const total = lines.reduce((sum, line) => sum + line.total, 0);
+      const linesContainer = document.getElementById('estimateLines');
+      linesContainer.innerHTML = '';
 
-      const estimateLines = document.getElementById('estimateLines');
-      const estimateTotal = document.getElementById('estimateTotal');
+      let totalSum = 0;
+      items.forEach(item => {
+        totalSum += item.cost;
+        const line = document.createElement('div');
+        line.className = 'estimate-line';
+        line.innerHTML = `<span>${item.label}</span><strong>${formatMoney(item.cost)}</strong>`;
+        linesContainer.appendChild(line);
+      });
 
-      estimateLines.innerHTML = lines.map(line => `
-        <div class="estimate-line">
-          <span>${line.title}</span>
-          <strong>${formatMoney(line.total)}</strong>
-        </div>
-      `).join('');
-
-      estimateTotal.textContent = formatMoney(total);
+      document.getElementById('estimateTotal').textContent = formatMoney(totalSum);
     }
 
-    function calculateWorkPrice() {
-      const wallWork = roomMetrics.wallArea * 850;
-      const floorWork = roomMetrics.floorArea * 1200;
-      const ceilingWork = roomMetrics.ceilingArea * 650;
-
-      return wallWork + floorWork + ceilingWork;
-    }
-
-    /*
-      ============================================================
-      9. Helpers
-      ============================================================
-    */
-
-    function getSelected(category) {
-      const productId = state[category];
-      return catalog[category].find(product => product.id === productId);
-    }
-
-    function clearGroup(group) {
-      while (group.children.length > 0) {
-        const child = group.children[0];
-
-        if (child.geometry) {
-          child.geometry.dispose();
-        }
-
-        if (child.material) {
-          if (Array.isArray(child.material)) {
-            child.material.forEach(material => material.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-
-        group.remove(child);
-      }
+    function calculateLaborCost() {
+      return (roomMetrics.wallArea * 30) + (roomMetrics.floorArea * 45) + 300;
     }
 
     function formatMoney(value) {
-      return new Intl.NumberFormat('ru-RU', {
+      return new Intl.NumberFormat('ka-GE', {
         style: 'currency',
-        currency: 'RUB',
+        currency: 'GEL',
         maximumFractionDigits: 0
       }).format(value);
     }
 
-    function onResize() {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      controls.update();
-
-      renderer.render(scene, camera);
-    }
+    init();
   </script>
 </body>
 </html>
