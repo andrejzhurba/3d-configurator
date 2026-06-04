@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Configurator Demo</title>
+  <title>3D Configurator</title>
 
   <style>
     * {
@@ -240,10 +240,6 @@
 
     <aside class="sidebar">
       <h1>3D-конфигуратор</h1>
-      <p class="subtitle">
-        Demo: выбор материалов, замена объектов и динамический расчет стоимости.
-      </p>
-
       <div class="section">
         <div class="section-title">Материалы</div>
 
@@ -297,12 +293,6 @@
         <div class="button-row">
           <button id="resetCameraBtn" class="secondary">Камера</button>
           <button id="submitBtn">Заявка</button>
-        </div>
-
-        <div class="note">
-          В этом HTML цены считаются на frontend для демонстрации.
-          В боевом проекте расчет нужно делать на backend через NestJS,
-          PostgreSQL, таблицы `price_rules` и `price_coefficients`.
         </div>
       </div>
     </aside>
@@ -618,7 +608,7 @@
     });
 
     document.getElementById('submitBtn').addEventListener('click', () => {
-      alert('Demo: заявка отправлена. В реальном проекте здесь будет POST /requests');
+      alert('Заявка отправлена.');
     });
 
     /*
